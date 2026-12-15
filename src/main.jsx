@@ -22,7 +22,6 @@ import {
   Settings,
   Target,
   Trash2,
-  TrendingUp,
   Weight,
   X,
 } from 'lucide-react'
@@ -58,9 +57,9 @@ const isInstalled = () =>
   matchMedia('(display-mode: standalone)').matches ||
   navigator.standalone === true
 
-function Badge({ color = 'purple', icon: Icon = Dumbbell, small = false }) {
+function Badge({ icon: Icon = Dumbbell, small = false }) {
   return (
-    <span className={`badge ${color}${small ? ' small' : ''}`}>
+    <span className={`badge${small ? ' small' : ''}`} aria-hidden="true">
       <Icon size={small ? 17 : 21} strokeWidth={2} />
     </span>
   )
@@ -170,7 +169,7 @@ function RoutineCard({ routine, onStart, onEdit }) {
         onClick={onEdit}
         aria-label={`Edit ${routine.name}`}
       >
-        <Badge color={routine.color} icon={Icon} />
+        <Badge icon={Icon} />
         <span>
           <strong>{routine.name}</strong>
           <small>{routine.group || 'Custom routine'}</small>
@@ -179,7 +178,7 @@ function RoutineCard({ routine, onStart, onEdit }) {
       </button>
       <div className="routine-bottom">
         <span>{routine.exercises.length} exercises</span>
-        <button onClick={onStart}>
+        <button aria-label={`Start ${routine.name}`} onClick={onStart}>
           Start <ArrowRight size={14} />
         </button>
       </div>
@@ -205,7 +204,6 @@ function HistoryList({ workouts, demo, onOpen }) {
           onClick={() => onOpen(workout)}
         >
           <Badge
-            color={workout.color}
             icon={
               workout.routineId === 'legs'
                 ? Flame
@@ -304,7 +302,7 @@ function VolumeChart({ workouts }) {
   const axis = (value) =>
     value >= 1000 ? `${number(value / 1000)}k` : number(value)
   return (
-    <section className="panel chart-card">
+    <figure className="panel chart-card">
       <div className="panel-heading">
         <h2>Training volume</h2>
         <label className="chart-select">
@@ -323,7 +321,7 @@ function VolumeChart({ workouts }) {
       <div className="chart-total">
         {number(total)} <span>kg</span>
       </div>
-      <p className="chart-subtitle">Total weight lifted</p>
+      <p className="chart-subtitle">Total over {range} weeks</p>
       <div
         className="chart"
         role="img"
@@ -348,7 +346,7 @@ function VolumeChart({ workouts }) {
               <div
                 title={`${dateLabel(first)} · ${number(value)} kg`}
                 className={`bar${index === weeks.length - 1 ? ' current' : ''}`}
-                style={{ height: `${Math.max(2, (value / max) * 100)}%` }}
+                style={{ height: `${(value / max) * 100}%` }}
               />
               {(range <= 4 || index % 2 === 0) && (
                 <span>
@@ -362,54 +360,44 @@ function VolumeChart({ workouts }) {
           ))}
         </div>
       </div>
-    </section>
+      <figcaption>
+        Weight × reps for completed sets, grouped by week.
+      </figcaption>
+    </figure>
   )
 }
 
 function Stats({ workouts }) {
   const stats = [
     {
-      icon: Dumbbell,
-      color: 'purple',
       title: 'Workouts',
       value: workouts.length,
-      caption: 'Total sessions',
     },
     {
-      icon: Weight,
-      color: 'blue',
       title: 'Volume lifted',
       value: number(
         workouts.reduce((total, workout) => total + volume(workout), 0),
       ),
       unit: 'kg',
-      caption: 'Across all workouts',
     },
     {
-      icon: Clock3,
-      color: 'orange',
       title: 'Time training',
       value: number(
         workouts.reduce((total, workout) => total + workout.seconds, 0) / 3600,
       ),
       unit: 'hrs',
-      caption: 'Total time logged',
     },
   ]
   return (
-    <div className="stats">
-      {stats.map(({ icon, color, title, value, unit, caption }) => (
-        <article className="stat-card" key={title}>
-          <div className="stat-label">
-            <Badge icon={icon} color={color} small />
-            {title}
-          </div>
-          <div className="stat-value">
+    <div className="stats" role="group" aria-label="All-time training totals">
+      {stats.map(({ title, value, unit }) => (
+        <div className="stat-card" key={title}>
+          <p className="stat-label">{title}</p>
+          <p className="stat-value">
             {value}
             {unit && <span> {unit}</span>}
-          </div>
-          <small>{caption}</small>
-        </article>
+          </p>
+        </div>
       ))}
     </div>
   )
@@ -916,6 +904,9 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="vbg-skip-link" href="#main-content">
+        Skip to content
+      </a>
       <aside className="sidebar">
         <button
           className="brand"
@@ -925,13 +916,9 @@ function App() {
           <span className="brand-mark">
             <Dumbbell size={24} strokeWidth={2.6} />
           </span>
-          <span>
-            lock<span>in</span>
-            <b>.</b>
-          </span>
+          <span>Lock In</span>
         </button>
         <div className="nav-section">
-          <p>Workspace</p>
           <nav aria-label="Main navigation">
             {navigation.map(([name, Icon]) => (
               <button
@@ -957,18 +944,12 @@ function App() {
             className="profile"
             onClick={() => setModal({ type: 'settings' })}
           >
-            <span className="avatar">
-              <Dumbbell size={18} />
-            </span>
-            <span>
-              <strong>My training</strong>
-              <small>Personal workspace</small>
-            </span>
             <Settings size={17} />
+            <span>Settings</span>
           </button>
         </div>
       </aside>
-      <main className="main">
+      <main id="main-content" className="main" tabIndex={-1}>
         <div className="mobile-top">
           <button
             className="brand"
@@ -978,10 +959,7 @@ function App() {
             <span className="brand-mark">
               <Dumbbell size={20} strokeWidth={2.6} />
             </span>
-            <span>
-              lock<span>in</span>
-              <b>.</b>
-            </span>
+            <span>Lock In</span>
           </button>
           <div>
             {!installed && (
@@ -1006,12 +984,10 @@ function App() {
           <>
             <div className="page-head dashboard-head">
               <div>
-                <p className="eyebrow">{today}</p>
                 <h1>Training overview</h1>
                 <p>
-                  {showingSamples
-                    ? 'Showing sample data until you log your first workout.'
-                    : 'Track your workouts and see your progress.'}
+                  {today}
+                  {showingSamples && ' · Sample workouts'}
                 </p>
               </div>
               <button
@@ -1019,26 +995,28 @@ function App() {
                 onClick={() => start()}
               >
                 {active ? <Activity size={19} /> : <Plus size={19} />}
-                {active ? 'Resume workout' : 'New workout'}
+                {active ? 'Resume workout' : 'Start a workout'}
               </button>
             </div>
+            <Stats workouts={workouts} />
             <div className="dashboard">
               <div className="dashboard-main">
-                <section className="hero">
-                  <div className="hero-content">
-                    <span className="hero-label">
-                      <span /> WORKOUT TRACKER
-                    </span>
-                    <h2>
-                      <span>Make every</span> rep count.
-                    </h2>
-                    <button onClick={() => start()}>
-                      {active ? 'Resume workout' : 'Start a workout'}
-                      <ArrowRight size={16} strokeWidth={2.6} />
+                <VolumeChart workouts={workouts} />
+                <section className="dashboard-section recent">
+                  <div className="section-heading">
+                    <h2>Recent workouts</h2>
+                    <button
+                      className="text-button"
+                      onClick={() => navigate('History')}
+                    >
+                      View history <ArrowUpRight size={16} />
                     </button>
                   </div>
+                  {historyList(workouts.slice(0, 3))}
                 </section>
-                <Stats workouts={workouts} />
+              </div>
+              <aside className="dashboard-side">
+                <WeekCard workouts={workouts} />
                 <section className="dashboard-section">
                   <div className="section-heading">
                     <h2>My routines</h2>
@@ -1050,11 +1028,11 @@ function App() {
                     </button>
                   </div>
                   {routines.length ? (
-                    <div className="routine-grid">
+                    <div className="dashboard-routines">
                       {routineCards(routines.slice(0, 3))}
                     </div>
                   ) : (
-                    <div className="panel empty">
+                    <div className="empty">
                       <h3>No routines yet</h3>
                       <p>Save a group of exercises to reuse it later.</p>
                     </div>
@@ -1067,37 +1045,6 @@ function App() {
                       View all routines <ArrowRight size={15} />
                     </button>
                   )}
-                </section>
-                <section className="dashboard-section recent">
-                  <div className="section-heading">
-                    <h2>Recent workouts</h2>
-                    <button
-                      className="text-button"
-                      onClick={() => navigate('History')}
-                    >
-                      View history <ArrowUpRight size={16} />
-                    </button>
-                  </div>
-                  <div className="panel">
-                    {historyList(workouts.slice(0, 3))}
-                  </div>
-                </section>
-              </div>
-              <aside className="dashboard-side">
-                <WeekCard workouts={workouts} />
-                <VolumeChart workouts={workouts} />
-                <section className="panel quick-card">
-                  <div className="quick-copy">
-                    <Badge icon={TrendingUp} small />
-                    <h2>Workout progress</h2>
-                    <p>See your best sets across workouts.</p>
-                  </div>
-                  <button
-                    className="text-button"
-                    onClick={() => navigate('Progress')}
-                  >
-                    View progress <ArrowRight size={15} />
-                  </button>
                 </section>
               </aside>
             </div>

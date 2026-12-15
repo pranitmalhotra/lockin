@@ -7,8 +7,8 @@ const assets = [
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
-  '/gym.webp',
-  '/manrope.woff2',
+  '/geist.woff2',
+  '/vercel-brand.css',
   ...(await readdir(new URL('assets/', output)))
     .sort()
     .map((file) => `/assets/${file}`),

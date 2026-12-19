@@ -1,26 +1,3 @@
-export const library = [
-  ['Barbell Bench Press', 'Chest'],
-  ['Incline Dumbbell Press', 'Chest'],
-  ['Cable Fly', 'Chest'],
-  ['Overhead Press', 'Shoulders'],
-  ['Lateral Raise', 'Shoulders'],
-  ['Triceps Pushdown', 'Arms'],
-  ['Lat Pulldown', 'Back'],
-  ['Barbell Row', 'Back'],
-  ['Seated Cable Row', 'Back'],
-  ['Dumbbell Curl', 'Arms'],
-  ['Face Pull', 'Shoulders'],
-  ['Barbell Squat', 'Legs'],
-  ['Romanian Deadlift', 'Legs'],
-  ['Leg Press', 'Legs'],
-  ['Leg Curl', 'Legs'],
-  ['Standing Calf Raise', 'Legs'],
-  ['Deadlift', 'Back'],
-  ['Pull-up', 'Back'],
-  ['Push-up', 'Chest'],
-  ['Crunch', 'Core'],
-]
-
 export const starterRoutines = [
   {
     id: 'push',

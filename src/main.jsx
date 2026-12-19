@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { exerciseKey, starterExercises } from './exercises'
 import {
   Activity,
   ArrowDownToLine,
@@ -31,7 +32,6 @@ import {
   dayOffset,
   duration,
   emptySet,
-  library,
   makeSamples,
   newExercise,
   newId,
@@ -106,13 +106,40 @@ function Modal({ title, onClose, children }) {
 
 function ExercisePicker({ selected = [], onSelect, onClose }) {
   const [query, setQuery] = useState('')
-  const results = library.filter(([name, group]) =>
-    `${name} ${group}`.toLowerCase().includes(query.trim().toLowerCase()),
+  const catalogUrl = import.meta.env.VITE_EXERCISE_CATALOG_URL
+  const [exercises, setExercises] = useState(() =>
+    catalogUrl ? read('exercise-catalog', starterExercises) : starterExercises,
+  )
+  useEffect(() => {
+    if (!catalogUrl) return
+    const controller = new AbortController()
+    fetch(catalogUrl, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Catalog unavailable')
+        return response.json()
+      })
+      .then(({ exercises }) => {
+        if (controller.signal.aborted) return
+        setExercises(exercises)
+        localStorage.setItem(
+          'lockin-exercise-catalog',
+          JSON.stringify(exercises),
+        )
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [catalogUrl])
+  const search = exerciseKey(query)
+  const results = exercises.filter(({ name, muscleGroup, equipment }) =>
+    [name, muscleGroup, equipment].some(
+      (value) => value && exerciseKey(value).includes(search),
+    ),
   )
   const custom = query.trim()
-  const customExists = [...library.map(([name]) => name), ...selected].some(
-    (name) => name.toLowerCase() === custom.toLowerCase(),
-  )
+  const selectedNames = new Set(selected.map(exerciseKey))
+  const customExists =
+    selectedNames.has(search) ||
+    exercises.some(({ name }) => exerciseKey(name) === search)
   return (
     <Modal title="Add exercise" onClose={onClose}>
       <label className="search">
@@ -126,19 +153,25 @@ function ExercisePicker({ selected = [], onSelect, onClose }) {
         />
       </label>
       <div className="exercise-results">
-        {results.map(([name, group]) => (
+        {results.map(({ name, muscleGroup, equipment }) => (
           <button
             className="exercise-option"
             key={name}
-            disabled={selected.includes(name)}
+            disabled={selectedNames.has(exerciseKey(name))}
             onClick={() => onSelect(name)}
           >
             <Badge small />
             <span>
               <strong>{name}</strong>
-              <small>{group}</small>
+              <small>
+                {[muscleGroup, equipment].filter(Boolean).join(' · ')}
+              </small>
             </span>
-            {selected.includes(name) ? <Check size={18} /> : <Plus size={18} />}
+            {selectedNames.has(exerciseKey(name)) ? (
+              <Check size={18} />
+            ) : (
+              <Plus size={18} />
+            )}
           </button>
         ))}
         {custom && !customExists && (
